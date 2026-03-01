@@ -1,34 +1,18 @@
-import uuid
 import json
+import uuid
 from typing import Optional
 
 import ollama
 from mcp.server.fastmcp import FastMCP
 
-from db.chroma_db import ChromaProvider
-
-import os
-from dotenv import load_dotenv
-
-# Load environment variables
-load_dotenv()
-
-OLLAMA_HOST = os.getenv("OLLAMA_HOST", "http://localhost:11434")
-OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3")
-CHROMA_PERSIST_DIR = os.getenv("CHROMA_PERSIST_DIR", "./chroma_db")
-COLLECTION_NAME = os.getenv("COLLECTION_NAME", "mcp_docs")
+import config
 
 # Initialize FastMCP Server
 mcp = FastMCP("LocalRAGMemory")
 
-# Initialize ChromaDB provider
-# In a real-world scenario, you might read the DB type from an env var to select the correct provider
-db = ChromaProvider(
-    collection_name=COLLECTION_NAME,
-    persist_directory=CHROMA_PERSIST_DIR,
-    ollama_base_url=OLLAMA_HOST,
-)
-ollama_client = ollama.AsyncClient(host=OLLAMA_HOST)
+# Shared DB (same config used by custom seeds/scripts)
+db = config.get_db()
+ollama_client = ollama.AsyncClient(host=config.OLLAMA_HOST)
 
 
 @mcp.tool()
@@ -133,7 +117,7 @@ Question: {question}
 Answer:"""
 
         # 3. Generate response using local Ollama model
-        response = await ollama_client.generate(model=OLLAMA_MODEL, prompt=prompt)
+        response = await ollama_client.generate(model=config.OLLAMA_MODEL, prompt=prompt)
 
         return response["response"]
 

@@ -8,6 +8,7 @@ Local RAG MCP server for code editors: store and query documents in a vector DB 
 - **query_documents** — Semantic search with optional metadata filters and distance threshold.
 - **ask_rag** — Retrieve relevant chunks and generate an answer using only that context (Ollama).
 - **list_documents** / **delete_document** — Inspect and remove stored items.
+- **export_documents** — Export stored chunks (ID, text, metadata) as JSON for backup or migration.
 
 All embeddings and (optionally) generation run locally via Ollama; no data leaves your machine.
 
@@ -59,6 +60,8 @@ If you see **"driver not connecting"**, use the legacy builder: `DOCKER_BUILDKIT
 
 **Use in this project first:** This repo’s `.cursor/mcp.json` is already set to run `mcp-local-memory:latest` with ChromaDB data in `./chroma_db` (project directory). After building the image, restart Cursor and open this project; the MCP server will use the container.
 
+**Configurable when running the container:** Pass env with `-e` in the Docker `args`. Defaults: `OLLAMA_HOST`, `OLLAMA_MODEL` (chat, default `llama3`), `EMBEDDING_MODEL` (embeddings, default `nomic-embed-text`), `CHROMA_PERSIST_DIR`, `COLLECTION_NAME`. Use whatever embedding model your Ollama instance supports (e.g. `nomic-embed-text`, `mxbai-embed-large`).
+
 #### 3. Add the server to Cursor (other projects or global)
 
 Add an MCP server entry so Cursor starts the container and uses it for tools.
@@ -91,7 +94,7 @@ Add this inside the existing `"mcpServers"` object (or create it):
 }
 ```
 
-Replace `/absolute/path/.cursor/local-rag-data` with any path where you want ChromaDB data to persist on your machine.
+Replace `/absolute/path/.cursor/local-rag-data` with any path where you want ChromaDB data to persist on your machine. To use a different Ollama embedding model, add e.g. `"-e", "EMBEDDING_MODEL=your-model"` to `args` (default is `nomic-embed-text`). Same for `OLLAMA_MODEL` (chat model for `ask_rag`, default `llama3`).
 
 **Config (macOS / Windows with Docker Desktop)**
 
@@ -121,6 +124,8 @@ Restart Cursor (or **Developer: Reload Window**) so it picks up the new MCP serv
 #### 5. Verify
 
 In Cursor chat, ask: **“What MCP tools do you have?”** You should see `store_document`, `query_documents`, `ask_rag`, `list_documents`, and `delete_document`. You can then say e.g. “Store a note titled Test with content Hello” and “Query for Test” to confirm the server and Ollama are working.
+
+To export data for use in another setup, call `export_documents` in Cursor chat (optionally with a `metadata_filter` JSON string). Copy the JSON and import it into another instance by replaying `store_document` calls or writing a small script that iterates over the exported list and calls `db.store_document` for each entry.
 
 **Troubleshooting**
 

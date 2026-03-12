@@ -168,5 +168,31 @@ async def delete_document(document_id: str) -> str:
         return f"Error deleting document: {str(e)}"
 
 
+@mcp.tool()
+async def export_documents(metadata_filter: Optional[str] = None) -> str:
+    """
+    Export documents (IDs, text, metadata) from the vector store as JSON.
+
+    Args:
+        metadata_filter: Optional JSON string representing metadata filters (e.g., '{"project": "X"}')
+    """
+    try:
+        where_dict = None
+        if metadata_filter:
+            try:
+                where_dict = json.loads(metadata_filter)
+            except json.JSONDecodeError:
+                return "Error: metadata_filter must be a valid JSON string."
+
+        exported = db.export_documents(where=where_dict)
+        if not exported:
+            return "No documents to export."
+
+        # Pretty-print JSON so it can be copied and reused in another setup
+        return json.dumps(exported, indent=2, ensure_ascii=False)
+    except Exception as e:
+        return f"Error exporting documents: {str(e)}"
+
+
 if __name__ == "__main__":
     mcp.run(transport="stdio")

@@ -63,3 +63,15 @@ class VectorDB(ABC):
         Returns:
             True if deleted successfully, False otherwise
         """
+
+    @abstractmethod
+    def export_documents(self, where: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
+        """
+        Export documents (and their metadata) from the vector database.
+
+        Args:
+            where: Optional metadata filter (implementation-specific)
+
+        Returns:
+            A list of dictionaries containing at least 'id', 'text', and 'metadata'
+        """

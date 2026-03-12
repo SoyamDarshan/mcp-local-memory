@@ -142,3 +142,33 @@ class ChromaProvider(VectorDB):
             return True
         except Exception:
             return False
+
+    def export_documents(self, where: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
+        """
+        Export documents (and their metadata) from the collection.
+        """
+        try:
+            get_args: Dict[str, Any] = {}
+            if where:
+                get_args["where"] = cast(Any, where)
+
+            results = self.collection.get(**get_args)
+
+            exported: List[Dict[str, Any]] = []
+            if results["documents"] and len(results["documents"]) > 0:
+                for i in range(len(results["documents"])):
+                    doc_id = results["ids"][i]
+                    text = results["documents"][i]
+                    metadata = results["metadatas"][i] if results["metadatas"] else {}
+
+                    exported.append(
+                        {
+                            "id": doc_id,
+                            "text": text,
+                            "metadata": metadata,
+                        }
+                    )
+
+            return exported
+        except Exception:
+            return []

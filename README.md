@@ -190,3 +190,7 @@ This way the MCP server stays the same and users can connect their own implement
 ## License
 
 MIT
+
+## Security
+
+See `SECURITY.md` for a privacy/sanitization checklist before committing or releasing.

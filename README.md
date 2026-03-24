@@ -8,7 +8,7 @@ Local RAG MCP server for code editors: store and query documents in a vector DB 
 - **query_documents** — Semantic search with optional metadata filters and distance threshold.
 - **ask_rag** — Retrieve relevant chunks and generate an answer using only that context (Ollama).
 - **list_documents** / **delete_document** — Inspect and remove stored items.
-- **export_documents** — Export stored chunks (ID, text, metadata) as JSON for backup or migration.
+- **export_documents** / **import_documents** / **import_from_file** — Export stored chunks (ID, text, metadata) as JSON and import them into another setup (either by passing JSON or reading from a local file).
 
 All embeddings and (optionally) generation run locally via Ollama; no data leaves your machine.
 
@@ -87,14 +87,14 @@ Add this inside the existing `"mcpServers"` object (or create it):
     "-i",
     "--add-host=host.docker.internal:host-gateway",
     "-e", "OLLAMA_HOST=http://host.docker.internal:11434",
-    "-v", "/absolute/path/.cursor/local-rag-data:/app/chroma_db",
+    "-v", "/absolute/path/to/local-rag-data:/app/chroma_db",
     "mcp-local-memory"
   ],
   "env": {}
 }
 ```
 
-Replace `/absolute/path/.cursor/local-rag-data` with any path where you want ChromaDB data to persist on your machine. To use a different Ollama embedding model, add e.g. `"-e", "EMBEDDING_MODEL=your-model"` to `args` (default is `nomic-embed-text`). Same for `OLLAMA_MODEL` (chat model for `ask_rag`, default `llama3`).
+Replace `/absolute/path/to/local-rag-data` with any path where you want ChromaDB data to persist on your machine. To use a different Ollama embedding model, add e.g. `"-e", "EMBEDDING_MODEL=your-model"` to `args` (default is `nomic-embed-text`). Same for `OLLAMA_MODEL` (chat model for `ask_rag`, default `llama3`).
 
 **Config (macOS / Windows with Docker Desktop)**
 
@@ -125,7 +125,7 @@ Restart Cursor (or **Developer: Reload Window**) so it picks up the new MCP serv
 
 In Cursor chat, ask: **“What MCP tools do you have?”** You should see `store_document`, `query_documents`, `ask_rag`, `list_documents`, and `delete_document`. You can then say e.g. “Store a note titled Test with content Hello” and “Query for Test” to confirm the server and Ollama are working.
 
-To export data for use in another setup, call `export_documents` in Cursor chat (optionally with a `metadata_filter` JSON string). Copy the JSON and import it into another instance by replaying `store_document` calls or writing a small script that iterates over the exported list and calls `db.store_document` for each entry.
+To export data for use in another setup, call `export_documents` in Cursor chat (optionally with a `metadata_filter` JSON string). Copy the JSON and import it into another instance by replaying `store_document` calls, calling `import_documents(documents_json=...)`, or writing a small script that iterates over the exported list and calls `db.store_document` for each entry. For environments that can't pass arguments, save the JSON to `rag_import.json` (or the path set in `IMPORT_PATH`) and call the no-arg `import_from_file` MCP tool to ingest it.
 
 **Troubleshooting**
 

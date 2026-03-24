@@ -1,6 +1,7 @@
 import json
+import os
 import uuid
-from typing import Optional
+from typing import Any, Optional
 
 import ollama
 from mcp.server.fastmcp import FastMCP
@@ -192,6 +193,80 @@ async def export_documents(metadata_filter: Optional[str] = None) -> str:
         return json.dumps(exported, indent=2, ensure_ascii=False)
     except Exception as e:
         return f"Error exporting documents: {str(e)}"
+
+
+def _import_items(items: list[dict[str, Any]]) -> int:
+    imported_count = 0
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        text = item.get("text")
+        if not text:
+            continue
+        doc_id = item.get("id") or str(uuid.uuid4())
+        metadata = item.get("metadata") or {}
+        db.store_document(document_id=doc_id, text=text, metadata=metadata)
+        imported_count += 1
+    return imported_count
+
+
+@mcp.tool()
+async def import_documents(documents_json: str) -> str:
+    """
+    Import documents into the vector store from a JSON payload.
+
+    The JSON should be a list of objects with at least:
+      - \"text\": the content
+      - optional \"id\": identifier to use (otherwise a new UUID is generated)
+      - optional \"metadata\": dict of metadata
+
+    Example:
+    [
+      {\"id\": \"doc-1\", \"text\": \"...\", \"metadata\": {\"title\": \"Doc 1\"}},
+      {\"text\": \"...\", \"metadata\": {\"title\": \"Doc 2\"}}
+    ]
+    """
+    try:
+        try:
+            items = json.loads(documents_json)
+        except json.JSONDecodeError:
+            return "Error: documents_json must be valid JSON (a list of objects)."
+
+        if not isinstance(items, list):
+            return "Error: documents_json must be a JSON list."
+
+        imported_count = _import_items(items)
+        return f"Imported {imported_count} documents into the vector store."
+    except Exception as e:
+        return f"Error importing documents: {str(e)}"
+
+
+@mcp.tool()
+async def import_from_file() -> str:
+    """
+    Import documents from a JSON file on disk into the vector store.
+
+    This tool takes **no arguments**, so it can be called from environments
+    that cannot pass a JSON payload. By default it reads from
+    `IMPORT_PATH` env (or `./rag_import.json` if not set).
+    """
+    try:
+        path = os.getenv("IMPORT_PATH", "./rag_import.json")
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                items = json.load(f)
+        except FileNotFoundError:
+            return f"Error: import file not found at '{path}'."
+        except json.JSONDecodeError:
+            return f"Error: import file '{path}' is not valid JSON (expected a list of objects)."
+
+        if not isinstance(items, list):
+            return "Error: import file JSON must be a list."
+
+        imported_count = _import_items(items)
+        return f"Imported {imported_count} documents from '{path}'."
+    except Exception as e:
+        return f"Error importing documents from file: {str(e)}"
 
 
 if __name__ == "__main__":
